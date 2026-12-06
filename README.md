@@ -18,7 +18,7 @@ Students, teachers and tutors who record lectures and do not want to re-listen t
 
 ## Quick start
 
-1. **Download** this repository — green *Code* button → *Download ZIP* — and unzip it anywhere.
+1. **Download** the latest release — [OM-ClassNotes v1.7.1 zip](https://github.com/far-creates/OM-ClassNotes/releases/latest) — and unzip it anywhere. (Cloning the repository or *Code → Download ZIP* works too.)
 2. **Double-click** `OM-Class-Recs-to-Notes/Start Class Recs to Notes.vbs` for a silent launch. The first launch creates a local Python environment and installs the app's packages (Python 3.10+ and the Microsoft Edge WebView2 Runtime are required).
 3. **Add your free key**: in the app, open **Settings → Gemini API**, paste a Google AI Studio key, name it, and mark it active. Then choose default models under **Settings → Models**.
 4. **Import a recording** by drag and drop, then run the stages: *Split → Transcribe → Language & topics → Notes*.
