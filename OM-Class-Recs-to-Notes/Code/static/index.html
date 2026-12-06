@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OM Class Recs to Notes</title>
+<link rel="icon" href="/static/logo.png">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="/static/logo.png" alt=""><b>Class Recs to Notes</b></div>
+  <div class="spacer"></div>
+  <div id="busyPill" class="busy-pill" hidden><span class="spinner"></span><span id="busyText">Working…</span><button id="stopProcess" class="btn-sm danger">Stop</button></div>
+  <button id="themeBtn" class="icon-btn" title="Toggle light / dark" aria-label="Toggle theme"></button>
+  <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings"></button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-actions">
+      <button id="newBtn" class="primary grow"><i data-i="plus"></i>New recording</button>
+      <button id="newFolderBtn" class="icon-btn" title="New folder" aria-label="New folder"><i data-i="folder-plus"></i></button>
+    </div>
+    <label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="Search recordings" autocomplete="off"></label>
+    <div id="tree" class="tree" tabindex="-1"></div>
+    <div class="side-foot"><i data-i="lock"></i>Stored locally on this computer</div>
+  </aside>
+  <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-label="Resize sidebar" tabindex="0"></div>
+
+  <main class="main" id="main">
+    <!-- ───────── import ───────── -->
+    <section id="welcome" class="welcome">
+      <div class="import-card">
+        <img src="/static/logo.png" alt="" class="import-logo">
+        <h1>Turn a class recording into clear notes</h1>
+        <p>Import audio, transcribe it, find the topics and get structured notes — in the language that was spoken, ready as a Word document.</p>
+        <label class="field inline-field"><span>Save to</span><select id="importFolder"></select></label>
+        <label class="drop" for="audioFile" id="dropZone">
+          <i data-i="upload" class="drop-ico"></i>
+          <strong>Choose audio files or drop them here</strong>
+          <span>MP3 · M4A · WAV · AAC · OGG · FLAC — several files are joined in selection order</span>
+        </label>
+        <input id="audioFile" type="file" accept="audio/*" multiple hidden>
+        <div id="uploadProgress" class="upload-progress" hidden><div class="bar"><i id="uploadBar"></i></div><span id="uploadText">Uploading…</span></div>
+      </div>
+    </section>
+
+    <!-- ───────── workspace ───────── -->
+    <section id="workspace" hidden>
+      <div class="page">
+        <div class="ws-head">
+          <div class="ws-title">
+            <div class="crumb" id="crumb"></div>
+            <div class="title-row"><h1 id="sessionName">—</h1><button id="renameProject" class="icon-btn sm" title="Rename" aria-label="Rename project"><i data-i="pencil"></i></button></div>
+            <div id="sessionMeta" class="chips"></div>
+          </div>
+        </div>
+        <ol class="stepper" id="wizardSteps">
+          <li class="step" data-stage="0"><button><span class="dot"></span><small>Recording</small></button></li>
+          <li class="step" data-stage="1"><button><span class="dot"></span><small>Split</small></button></li>
+          <li class="step" data-stage="2"><button><span class="dot"></span><small>Transcribe</small></button></li>
+          <li class="step" data-stage="3"><button><span class="dot"></span><small>Topics</small></button></li>
+          <li class="step" data-stage="4"><button><span class="dot"></span><small>Notes</small></button></li>
+          <li class="step" data-stage="5"><button><span class="dot"></span><small>Overview</small></button></li>
+        </ol>
+
+        <!-- 0 · recording -->
+        <section class="stage card" data-panel="0">
+          <header class="stage-head"><span class="stage-ico"><i data-i="audio"></i></span><div><h2>Your recording</h2><p>Imported and ready. Next you will split it into chunks that Gemini can process reliably.</p></div></header>
+          <div id="uploadSummary" class="facts"></div>
+          <div class="actions"><button id="listenOriginal"><i data-i="play"></i>Listen</button><button id="openProjectFolder"><i data-i="folder-open"></i>Show files</button></div>
+        </section>
+
+        <!-- 1 · split -->
+        <section class="stage card" data-panel="1" hidden>
+          <header class="stage-head"><span class="stage-ico"><i data-i="scissors"></i></span><div><h2>Split audio</h2><p>Long recordings are cut into chunks. Shorter chunks are safer; longer chunks keep more context.</p></div><span class="status-pill" data-pill="1"></span></header>
+          <div class="grid2">
+            <div class="field"><span>Chunk length</span>
+              <div class="seg" id="chunkPresets"><button data-sec="300">5 min</button><button data-sec="600">10 min</button><button data-sec="900">15 min</button><button data-sec="1200">20 min</button></div>
+              <div class="num-row"><input id="stageChunkSeconds" type="number" min="60" max="3600" step="30"><span class="muted">seconds</span></div>
+            </div>
+            <label class="field"><span>Spoken language</span><select id="stageLanguage"></select><input id="customLanguage" type="text" placeholder="e.g. Kurdish, Swedish, Latin" hidden>
+              <small class="muted">“Auto-detect” lets AI identify it from the audio and the transcript.</small></label>
+          </div>
+          <div class="actions"><button id="splitBtn" class="primary"><i data-i="scissors"></i>Split recording</button><button data-output-folder="chunks"><i data-i="folder-open"></i>Open chunks folder</button><span class="muted" id="splitStageStatus"></span></div>
+          <div class="stage-progress" data-progress="1" hidden><div class="bar"><i></i></div><span></span></div>
+        </section>
+
+        <!-- 2 · transcribe -->
+        <section class="stage card" data-panel="2" hidden>
+          <header class="stage-head"><span class="stage-ico"><i data-i="text"></i></span><div><h2>Transcribe</h2><p>Gemini writes down everything that is said, in the spoken language. Finished chunks are saved, so you can stop and resume.</p></div><span class="status-pill" data-pill="2"></span></header>
+          <details class="options"><summary><i data-i="sliders"></i>Model & prompt<span class="saved-tick" hidden>Saved</span></summary>
+            <div class="options-body">
+              <label class="field"><span>Transcription model</span><select id="projectTranscribeModel"></select></label>
+              <label class="field"><span>Prompt <small class="muted">· <code>{language}</code> is filled in automatically</small></span><textarea id="stageTranscribePrompt" rows="7" spellcheck="false"></textarea></label>
+              <label class="toggle"><input id="fillerDetection" type="checkbox"><span><b>Mark non-informative passages</b><small>Small talk and filler get [NON-INFORMATIVE] tags and are left out of the notes. Nothing is deleted from the transcript.</small></span></label>
+              <div class="options-foot"><button class="btn-sm" data-reset-stage>Reset to global defaults</button></div>
+            </div></details>
+          <div class="actions"><button id="transcribeBtn" class="primary"><i data-i="play"></i>Start transcription</button><span class="muted" id="transcribeStageStatus"></span></div>
+          <div class="stage-progress" data-progress="2" hidden><div class="bar"><i></i></div><span></span></div>
+          <div id="chunkDots" class="dots"></div>
+        </section>
+
+        <!-- 3 · topics -->
+        <section class="stage card" data-panel="3" hidden>
+          <header class="stage-head"><span class="stage-ico"><i data-i="list"></i></span><div><h2>Language & topics</h2><p>First the language and Word layout are detected, then the lecture is divided into topics. Check the transcript and listen to anything unclear.</p></div><span class="status-pill" data-pill="3"></span></header>
+          <details class="options"><summary><i data-i="sliders"></i>Models & prompt<span class="saved-tick" hidden>Saved</span></summary>
+            <div class="options-body">
+              <div class="grid2">
+                <label class="field"><span>Language-detection model</span><select id="projectLanguageModel"></select></label>
+                <label class="field"><span>Topic-detection model</span><select id="projectTopicModel"></select></label>
+              </div>
+              <label class="field"><span>Topic prompt <small class="muted">· <code>{language}</code> is filled in automatically</small></span><textarea id="stageTopicPrompt" rows="6" spellcheck="false"></textarea></label>
+              <div class="options-foot"><button class="btn-sm" data-reset-stage>Reset to global defaults</button></div>
+            </div></details>
+          <div class="actions"><button id="resegmentBtn" class="primary"><i data-i="sparkles"></i>Detect language & topics</button><span class="muted" id="reviewStageStatus"></span></div>
+          <div class="stage-progress" data-progress="3" hidden><div class="bar"><i></i></div><span></span></div>
+
+          <div id="langCard" class="lang-card" hidden>
+            <div class="lang-main"><div class="lang-name"><b id="langName">—</b><span id="langNative"></span></div>
+              <div class="lang-meta"><span class="badge" id="langDir"></span><span class="badge soft" id="langConf"></span><span class="badge soft" id="langScript"></span></div></div>
+            <div class="lang-side">
+              <label class="field compact"><span>Text direction in Word</span><select id="langDirection"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label>
+              <button id="redetectLang" class="btn-sm"><i data-i="refresh"></i>Re-detect</button>
+            </div>
+            <div class="lang-labels" id="langLabels"></div>
+          </div>
+
+          <div class="review-grid">
+            <section class="subcard"><div class="sub-head"><h3>Transcript</h3><button id="downloadTranscript" class="btn-sm"><i data-i="download"></i>.txt</button></div><div id="transcript" class="transcript"><div class="empty">No transcript yet.</div></div></section>
+            <section class="subcard"><div class="sub-head"><h3>Detected topics</h3></div><div id="topics" class="topic-list"><div class="empty">Topics will appear here after detection.</div></div></section>
+          </div>
+        </section>
+
+        <!-- 4 · notes -->
+        <section class="stage card" data-panel="4" hidden>
+          <header class="stage-head"><span class="stage-ico"><i data-i="notes"></i></span><div><h2>Create notes</h2><p>Study notes are written for each topic in the detected language and saved as structured sections, so the Word file is laid out correctly.</p></div><span class="status-pill" data-pill="4"></span></header>
+          <div id="notesLangHint" class="hint-bar" hidden></div>
+          <details class="options"><summary><i data-i="sliders"></i>Model & prompt<span class="saved-tick" hidden>Saved</span></summary>
+            <div class="options-body">
+              <label class="field"><span>Notes model</span><select id="projectNotesModel"></select></label>
+              <label class="field"><span>Prompt <small class="muted">· <code>{language}</code> and <code>{review_label}</code> are filled in automatically</small></span><textarea id="stageNotesPrompt" rows="8" spellcheck="false"></textarea></label>
+              <div class="options-foot"><button class="btn-sm" data-reset-stage>Reset to global defaults</button></div>
+            </div></details>
+          <div class="actions"><button id="makeNotesBtn" class="primary"><i data-i="notes"></i>Generate topic notes</button><span class="muted" id="notesStageStatus"></span></div>
+          <div class="stage-progress" data-progress="4" hidden><div class="bar"><i></i></div><span></span></div>
+          <div id="noteDots" class="dots"></div>
+        </section>
+
+        <!-- 5 · overview -->
+        <section class="stage card" data-panel="5" hidden>
+          <header class="stage-head"><span class="stage-ico"><i data-i="check"></i></span><div><h2>Overview</h2><p>The finished class notes, section by section, with a closing review. Export to Word, text or Markdown.</p></div></header>
+          <div class="export-bar">
+            <div class="seg" id="exportFormat"><button data-fmt="docx" class="on">Word</button><button data-fmt="txt">Text</button><button data-fmt="md">Markdown</button></div>
+            <label class="check"><input id="exportTimes" type="checkbox"><span>Include time stamps</span></label>
+            <button id="downloadNotes" class="primary"><i data-i="download"></i>Export notes</button>
+            <button id="openOutputFolder"><i data-i="folder-open"></i>Open output folder</button>
+          </div>
+          <div id="exportResult" class="export-result" hidden></div>
+          <div id="overviewTopics" class="overview"><div class="empty">Generate notes to build the overview.</div></div>
+        </section>
+
+        <details class="activity" id="activity"><summary><i data-i="pulse"></i>Activity log<span id="activityLast" class="muted"></span></summary><div id="jobLog" class="job-log"><div class="empty">No activity yet.</div></div></details>
+        <div class="page-end"></div>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="dock" id="dock" hidden>
+          <audio id="player" controls preload="metadata"></audio>
+          <div class="dock-info"><span id="dockLabel">Original recording</span>
+            <span class="dock-tools"><button data-seek="-30" class="btn-sm">−30s</button><button data-seek="30" class="btn-sm">+30s</button><button id="dockClose" class="icon-btn sm" aria-label="Close player"><i data-i="x"></i></button></span></div>
+        </div>
+        <nav class="wizard-nav"><button id="backStage"><i data-i="arrow-left"></i>Back</button><span id="stageCounter" class="muted"></span><button id="nextStage" class="primary">Next<i data-i="arrow-right"></i></button></nav>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ───────── settings ───────── -->
+<dialog id="settingsDialog" class="settings">
+  <div class="settings-shell">
+    <nav class="settings-rail"><h2>Settings</h2>
+      <button class="tab active" data-tab="general"><i data-i="sliders"></i>General</button>
+      <button class="tab" data-tab="accounts"><i data-i="key"></i>Gemini API</button>
+      <button class="tab" data-tab="models"><i data-i="sparkles"></i>Models</button>
+      <button class="tab" data-tab="prompts"><i data-i="text"></i>Prompts</button>
+    </nav>
+    <div class="settings-body">
+      <button id="closeSettings" class="icon-btn close" aria-label="Close"><i data-i="x"></i></button>
+      <section class="settings-pane" id="pane-general">
+        <h3>New-recording defaults</h3><p class="muted">Every recording can override these on its own stages.</p>
+        <div class="grid2">
+          <label class="field"><span>Chunk length (seconds)</span><input id="chunkSeconds" type="number" min="60" max="3600" step="30"></label>
+          <label class="field"><span>Spoken language</span><select id="language"></select><input id="customLanguageGlobal" type="text" placeholder="Custom language" hidden></label>
+        </div>
+      </section>
+      <section class="settings-pane" id="pane-accounts" hidden>
+        <h3>Gemini API accounts</h3><p class="muted">Keys are stored only in this app’s Data folder. The active account is used for every request. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get an API key ↗</a></p>
+        <div id="accountList" class="account-list"></div>
+        <div class="account-form"><label class="field"><span>Account name</span><input id="accountName" placeholder="Personal / Work" autocomplete="off"></label>
+          <label class="field"><span>API key</span><input id="apiKey" type="password" autocomplete="off" placeholder="Paste key"></label>
+          <button id="saveAccount" class="primary">Add / update</button></div>
+        <div id="accountStatus" class="muted"></div>
+      </section>
+      <section class="settings-pane" id="pane-models" hidden>
+        <h3>Default models</h3><p class="muted">Loaded from the active Gemini account.</p>
+        <div class="grid2">
+          <label class="field"><span>Transcription</span><select id="transcribeModel"></select></label>
+          <label class="field"><span>Language & layout detection</span><select id="languageModel"></select></label>
+          <label class="field"><span>Topic detection</span><select id="topicModel"></select></label>
+          <label class="field"><span>Notes</span><select id="notesModel"></select></label>
+        </div>
+        <div class="actions"><button id="refreshModels"><i data-i="refresh"></i>Refresh models</button><span id="modelStatus" class="muted"></span></div>
+      </section>
+      <section class="settings-pane" id="pane-prompts" hidden>
+        <h3>Default prompts</h3><p class="muted">Placeholders such as <code>{language}</code> are replaced for each recording, so one prompt works for every language. Unchanged prompts follow app updates.</p>
+        <label class="field"><span>Transcription <button class="link" data-reset-prompt="transcribe_prompt">Reset</button></span><textarea id="transcribePrompt" rows="6" spellcheck="false"></textarea></label>
+        <label class="field"><span>Topic detection <button class="link" data-reset-prompt="topic_prompt">Reset</button></span><textarea id="topicPrompt" rows="5" spellcheck="false"></textarea></label>
+        <label class="field"><span>Notes <button class="link" data-reset-prompt="notes_prompt">Reset</button></span><textarea id="notesPrompt" rows="7" spellcheck="false"></textarea></label>
+      </section>
+      <div class="settings-foot"><button id="saveSettings" class="primary">Save settings</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="nameDialog" class="small-dialog"><form method="dialog" id="nameForm" novalidate>
+  <h2 id="nameDialogTitle">Name</h2><label class="field"><span id="nameDialogLabel">Name</span><input id="nameDialogInput" maxlength="120" required autocomplete="off"></label>
+  <div class="dialog-actions"><button value="cancel">Cancel</button><button class="primary" value="save">Save</button></div></form></dialog>
+<dialog id="confirmDialog" class="small-dialog"><form method="dialog"><h2 id="confirmTitle">Are you sure?</h2><p id="confirmText" class="muted"></p>
+  <div class="dialog-actions"><button value="cancel">Cancel</button><button id="confirmOk" class="primary" value="ok">Continue</button></div></form></dialog>
+
+<div id="dropOverlay" class="drop-overlay" hidden><div><strong>Drop audio to import</strong><span id="dropOverlayTarget"></span></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

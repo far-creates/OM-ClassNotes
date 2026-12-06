@@ -1,0 +1,4 @@
+# Formula support: MathML for the app window, OMML for editable Word equations.
+# Optional on purpose - the app runs without them and exports formulas as plain text.
+latex2mathml>=3.75
+mathml2omml>=0.0.2

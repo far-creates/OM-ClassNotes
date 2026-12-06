@@ -1,0 +1,5 @@
+.venv/
+.env
+webview-profile/
+__pycache__/
+*.pyc

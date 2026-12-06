@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local app data: recordings, transcripts, notes and API keys stay on the machine
+OM-Class-Recs-to-Notes/Data/projects/
+OM-Class-Recs-to-Notes/Data/settings.json
+OM-Class-Recs-to-Notes/Code/webview-profile/
+
+# Secrets
+.env
+
+# Build output
+*.zip
+.uicheck/
